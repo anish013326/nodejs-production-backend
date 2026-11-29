@@ -3,8 +3,9 @@ const router=express.Router()
 const User=require('../model/User')
 const {hashPassword,comparePassword}=require('../utils/password')
 const asyncHandler = require('../utils/asyncHandler')
-const { default: mongoose } = require('mongoose')
+
 const AppError=require('../utils/appError.js')
+const generateToken=require('../utils/generateToken.js')
 
 
 
@@ -45,19 +46,34 @@ router.post('/register',asyncHandler(async(req,res,next)=>{
 
 
 router.post('/login' ,asyncHandler(async(req,res,next)=>{
-  const {email,password}= req.body
-  const user=await User.findOne({email}).select('+password')
 
+  const {email,password}= req.body
+  
+   const user = await User.findOne({
+    email: email.trim().toLowerCase()
+    }).select('+password');
 
   if(!user) {
-  return next(new AppError('Invalid email or password', 401));
-}
+    return next(new AppError('Invalid email or password', 401));
+  }
+  
+ 
+
 
   const isMatch=await comparePassword(password,user.password)
 
   if (!isMatch) {
   return next(new AppError('Invalid email or password', 401));
 }
+
+  const token=generateToken(user._id);
+
+  res.cookie('token',token, {
+    httpOnly:true,
+    secure:process.env.NODE_ENV === 'production',
+    sameSite:'lax'
+  })
+
   res.status(200).json({
   success: true,
   message: 'Login successful'
