@@ -6,7 +6,7 @@ const asyncHandler = require('../utils/asyncHandler')
 
 const AppError=require('../utils/appError.js')
 const generateToken=require('../utils/generateToken.js')
-
+const protect=require('../middleware/auth.middleware.js')
 
 
 router.post('/register',asyncHandler(async(req,res,next)=>{
@@ -57,14 +57,13 @@ router.post('/login' ,asyncHandler(async(req,res,next)=>{
     return next(new AppError('Invalid email or password', 401));
   }
   
- 
 
 
   const isMatch=await comparePassword(password,user.password)
 
   if (!isMatch) {
   return next(new AppError('Invalid email or password', 401));
-}
+  }
 
   const token=generateToken(user._id);
 
@@ -80,6 +79,35 @@ router.post('/login' ,asyncHandler(async(req,res,next)=>{
 });
 
 }))
+
+router.get('/me', protect, (req, res) => {
+  res.status(200).json({
+    success: true,
+    user: {
+      id: req.user._id,
+      name: req.user.name,
+      email: req.user.email,
+      role: req.user.role
+    }
+  });
+});
+
+
+
+
+router.post('/logout',(req,res,next)=>{
+  res.clearCookie('token',{
+    httpOnly:true,
+    secure:process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/'
+  })
+
+  res.status(200).json({
+    success:true,
+    message:'Logout successful'
+  })
+})
 
 
 
